@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useDestravarTroca } from '@/lib/useDestravarTroca';
 
 type Props = {
   acompanhamentoId: number;
@@ -13,7 +14,9 @@ export default function DeleteAcompanhamentoButton({ acompanhamentoId, dataRespo
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [atualizando, atualizar] = useTransition();
   const router = useRouter();
+  useDestravarTroca(atualizando);
 
   const handleOpen = () => {
     setSenha('');
@@ -46,8 +49,12 @@ export default function DeleteAcompanhamentoButton({ acompanhamentoId, dataRespo
         throw new Error(errData.detail || 'Ocorreu um erro ao excluir o acompanhamento.');
       }
 
-      setIsOpen(false);
-      router.refresh();
+      // A janela fica em "Excluindo..." até a lista nova chegar, e some junto com o item.
+      atualizar(() => {
+        router.refresh();
+        setIsOpen(false);
+        setLoading(false);
+      });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Erro de conexão com o servidor.';
       console.error('Erro ao excluir acompanhamento:', err);

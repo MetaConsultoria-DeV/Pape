@@ -196,4 +196,5 @@ export type DashboardSlug =
   | 'metodo-e-escopo'
   | 'cliente-e-orientacao'
   | 'agil'
+  | 'disponibilidade'
   | 'detalhe';

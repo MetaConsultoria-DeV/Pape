@@ -9,6 +9,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -35,6 +36,9 @@ function getSectionIcon(slug: DashboardSlug): LucideIcon {
   }
   if (slug === 'agil') {
     return Gauge;
+  }
+  if (slug === 'disponibilidade') {
+    return CalendarClock;
   }
   if (slug === 'detalhe') {
     return ClipboardList;
@@ -171,10 +175,13 @@ function CustomDateSelect({
 export function DashboardShell({
   activeSlug,
   datasDisponiveis = [],
+  filtros,
   children,
 }: {
   activeSlug: DashboardSlug;
   datasDisponiveis?: string[];
+  /** Filtro próprio da aba, no lugar do filtro de datas. null = sem filtro. */
+  filtros?: ReactNode;
   children: ReactNode;
 }) {
   const activeSection = getDashboardSection(activeSlug);
@@ -278,24 +285,30 @@ export function DashboardShell({
             })}
           </div>
 
-          <div className="dashboard-global-filters">
-            <span className="dashboard-filters-label">Data</span>
-            <CustomDateSelect
-              value={dataInicio}
-              onChange={(val) => handleDateChange('data_inicio', val)}
-              options={datasDisponiveis}
-              placeholder="Desde o início"
-              formatDate={formatDateString}
-            />
-            <span className="dashboard-filters-separator">a</span>
-            <CustomDateSelect
-              value={dataFim}
-              onChange={(val) => handleDateChange('data_fim', val)}
-              options={datasDisponiveis}
-              placeholder="Até a última"
-              formatDate={formatDateString}
-            />
-          </div>
+          {filtros !== null && (
+            <div className="dashboard-global-filters">
+              {filtros ?? (
+                <>
+                  <span className="dashboard-filters-label">Data</span>
+                  <CustomDateSelect
+                    value={dataInicio}
+                    onChange={(val) => handleDateChange('data_inicio', val)}
+                    options={datasDisponiveis}
+                    placeholder="Desde o início"
+                    formatDate={formatDateString}
+                  />
+                  <span className="dashboard-filters-separator">a</span>
+                  <CustomDateSelect
+                    value={dataFim}
+                    onChange={(val) => handleDateChange('data_fim', val)}
+                    options={datasDisponiveis}
+                    placeholder="Até a última"
+                    formatDate={formatDateString}
+                  />
+                </>
+              )}
+            </div>
+          )}
         </nav>
 
         {children}

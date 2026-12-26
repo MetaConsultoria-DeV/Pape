@@ -1,10 +1,13 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import PapeHeader from '@/components/PapeHeader';
 import EditProjectButton from '@/components/EditProjectButton';
 import DeleteProjectButton from '@/components/DeleteProjectButton';
 import DeleteAcompanhamentoButton from '@/components/DeleteAcompanhamentoButton';
+import DisponibilidadeEquipe, { DisponibilidadeCarregando } from '@/components/DisponibilidadeEquipe';
 import { SERVER_API_URL } from '@/lib/api';
+import { interpretarFaixa } from '@/lib/disponibilidade';
 
 type Member = {
   id: number;
@@ -69,6 +72,7 @@ type ProjectDetails = {
 
 type Props = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ faixa?: string | string[] }>;
 };
 
 async function getProjetoDetalhes(id: string): Promise<ProjectDetails | null> {
@@ -157,8 +161,9 @@ const getCronogramaBadge = (status: string) => {
   return { bg: 'rgba(115, 115, 115, 0.1)', color: 'var(--meta-navy-50)' };
 };
 
-export default async function ProjetoDetalhesPage({ params }: Props) {
+export default async function ProjetoDetalhesPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const faixa = interpretarFaixa((await searchParams).faixa);
   if (!slug || !/^\d+$/.test(slug)) {
     notFound();
   }
@@ -615,6 +620,18 @@ export default async function ProjetoDetalhesPage({ params }: Props) {
           </div>
 
         </div>
+
+        {/* Disponibilidade semanal da equipe (Agenda do Meta-App). Só no projeto
+            ativo: a carga das pessoas não conta projeto pausado. */}
+        {projeto.status === 'ativo' && projeto.membros.length > 0 && (
+          <Suspense fallback={<DisponibilidadeCarregando faixa={faixa} />}>
+            <DisponibilidadeEquipe
+              membros={projeto.membros}
+              cronograma={latestAcomp?.status_cronograma ?? null}
+              faixa={faixa}
+            />
+          </Suspense>
+        )}
 
         {/* Indicadores de Saúde / Métricas do Último Acompanhamento */}
         {latestAcomp && (

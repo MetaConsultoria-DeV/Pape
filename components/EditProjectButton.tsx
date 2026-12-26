@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import ServiceSelector from './ServiceSelector';
 import MemberSelector from './MemberSelector';
 
@@ -87,8 +86,6 @@ export default function EditProjectButton({ projeto, servicos, membrosPorCoorden
   );
   const [gerenteProjeto, setGerenteProjeto] = useState<string>(activeGerente ? activeGerente.nome : '');
 
-  const router = useRouter();
-
   const handleOpen = () => {
     setNome(projeto.nome);
     setDescricaoProjeto(projeto.descricao_projeto ?? projeto.descricao ?? '');
@@ -161,7 +158,9 @@ export default function EditProjectButton({ projeto, servicos, membrosPorCoorden
 
       setIsPasswordOpen(false);
       setIsOpen(false);
-      router.refresh();
+      // Em produção, router.refresh() às vezes deixa os dados antigos na tela, e
+      // a edição seguinte desfaria esta. Recarregar traz sempre os novos.
+      window.location.reload();
     } catch (err: any) {
       console.error('Erro ao editar projeto:', err);
       setPasswordError(err.message || 'Erro de conexão com o servidor.');
