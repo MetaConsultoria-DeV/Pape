@@ -1,6 +1,15 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import Selo from '@/components/Selo';
+import {
+  FAIXAS,
+  FAIXA_PADRAO,
+  SITUACOES,
+  formatarHoras,
+  plural,
+  type DicaConsultor,
+} from '@/lib/disponibilidade';
 import { MembrosPorCoordenacao, Membro } from '@/lib/types';
 
 interface MemberSelectorProps {
@@ -8,6 +17,23 @@ interface MemberSelectorProps {
   selectedKeys?: string[];
   onChange: (keys: string[]) => void;
   error?: string;
+}
+
+/** Carga e tempo livre ao lado do nome, para ajudar na escolha. */
+function Dica({ dica }: { dica: DicaConsultor }) {
+  const { rotulo, tom } = SITUACOES[dica.situacao];
+  return (
+    <div
+      className="disp-dica"
+      title={`Tempo livre ${FAIXAS[FAIXA_PADRAO].descricao}, segundo a Agenda do Meta-App`}
+    >
+      <Selo tom={tom}>{rotulo}</Selo>
+      <span>
+        {plural(dica.projetos, 'projeto', 'projetos')}
+        {dica.horasLivres !== null && ` · ${formatarHoras(dica.horasLivres)} livres`}
+      </span>
+    </div>
+  );
 }
 
 export default function MemberSelector({
@@ -32,6 +58,20 @@ export default function MemberSelector({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
+  }, []);
+
+  // Disponibilidade de cada consultor (Agenda do Meta-App). É só apoio: sem
+  // resposta, a lista funciona como sempre.
+  const [dicas, setDicas] = useState<Map<number, DicaConsultor>>(new Map());
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/disponibilidade', { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : { pessoas: [] }))
+      .then(({ pessoas }: { pessoas: DicaConsultor[] }) => {
+        setDicas(new Map(pessoas.map((p) => [p.id, p])));
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   // Flatten members with group info for easier lookup/filtering
@@ -275,12 +315,14 @@ export default function MemberSelector({
                     {grupo.membros.map((m) => {
                       const key = `${m.id}-${grupo.coordenacao_id}`;
                       const isSelected = selectedKeys.includes(key);
+                      const dica = dicas.get(m.id);
                       return (
                         <div
                           key={key}
                           onClick={() => handleSelect(key)}
                           style={{
                             display: 'flex',
+                            flexWrap: 'wrap',
                             alignItems: 'center',
                             gap: 12,
                             padding: '10px 20px',
@@ -310,7 +352,7 @@ export default function MemberSelector({
                               cursor: 'pointer',
                             }}
                           />
-                          <div style={{ flex: 1 }}>
+                          <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                             <div
                               style={{
                                 fontSize: 14,
@@ -330,6 +372,7 @@ export default function MemberSelector({
                               {m.email}
                             </div>
                           </div>
+                          {dica && <Dica dica={dica} />}
                         </div>
                       );
                     })}
